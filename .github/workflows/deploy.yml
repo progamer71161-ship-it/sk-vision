@@ -53,8 +53,13 @@ jobs:
               '    });'
           ])
           p.write_text(s[:start] + replacement + s[end:])
+          # A full-screen DOM overlay must be transparent in immersive AR,
+          # otherwise its black page background hides the camera passthrough.
+          s = p.read_text()
+          s = s.replace('</style>', 'html:has(body.ar-mode),body.ar-mode{background:transparent!important;background-color:transparent!important}</style>', 1)
+          p.write_text(s)
           sw = Path('extracted/SK-Vision/sw.js')
-          sw.write_text(sw.read_text().replace('sk-vision-shell-v2', 'sk-vision-shell-v3'))
+          sw.write_text(sw.read_text().replace('sk-vision-shell-v2', 'sk-vision-shell-v4'))
           PY
           cp -r extracted/SK-Vision/. site/
 
