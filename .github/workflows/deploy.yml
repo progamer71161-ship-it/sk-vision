@@ -25,6 +25,9 @@ jobs:
           from pathlib import Path
           p = Path('extracted/SK-Vision/index.html')
           s = p.read_text()
+          s = s.replace("new THREE.WebGLRenderer({canvas: $('#gl'), alpha: true, antialias: true})", "new THREE.WebGLRenderer({canvas: $('#gl'), alpha: true, premultipliedAlpha: false, antialias: true})")
+          p.write_text(s)
+          s = p.read_text()
           start = s.index('    gl.setAnimationLoop((time, frame) => {')
           end = s.index('\n    });', start) + len('\n    });')
           replacement = '\n'.join([
@@ -58,8 +61,17 @@ jobs:
           s = p.read_text()
           s = s.replace('</style>', 'html:has(body.ar-mode),body.ar-mode{background:transparent!important;background-color:transparent!important}</style>', 1)
           p.write_text(s)
+          # Show live WebXR diagnostics over the AR view so failures are observable on-device.
+          s = p.read_text()
+          s = s.replace('<button id="arExit" data-act="arExit">Exit AR</button>', '<button id="arExit" data-act="arExit">Exit AR</button><div id="arDiag" style="display:none;position:fixed;z-index:10000;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 62px);padding:9px 12px;border-radius:12px;background:rgba(0,0,0,.78);color:#fff;font:12px/1.4 monospace;white-space:pre-wrap;pointer-events:none">AR diagnostics: waiting</div>')
+          s = s.replace('    arSession = session; arActive = true; arPendingPlace = false;', '    arSession = session; arActive = true; arPendingPlace = false;\n    const diag = $("#arDiag"); if (diag) diag.style.display = "block";')
+          s = s.replace('    arHitSource = await session.requestHitTestSource({space:viewerSpace});', '    arHitSource = await session.requestHitTestSource({space:viewerSpace});\n    if (diag) diag.textContent = "AR session: " + session.environmentBlendMode + "\\nWebGL alpha: " + gl.getContext().getContextAttributes().alpha + "\\nXR presenting: " + gl.xr.isPresenting + "\\nXR layer: " + (session.renderState.baseLayer ? session.renderState.baseLayer.framebufferWidth + "x" + session.renderState.baseLayer.framebufferHeight : "not exposed");')
+          s = s.replace('      gl.setAnimationLoop(null); gl.xr.enabled = false; document.body.classList.remove(\'ar-mode\');', '      gl.setAnimationLoop(null); gl.xr.enabled = false; document.body.classList.remove(\'ar-mode\');\n      const diag = $("#arDiag"); if (diag) diag.style.display = "none";')
+          s = s.replace('        gl.render(glScene, camera);', '        gl.render(glScene, camera);\n        if (arRenderErrorShown === false) { const d = $("#arDiag"); if (d) d.textContent += "\\nFrames: rendering"; }')
+          s = s.replace('    document.body.classList.remove(\'ar-mode\'); gl.xr.enabled = false;', '    document.body.classList.remove(\'ar-mode\'); gl.xr.enabled = false;\n    const diag = $("#arDiag"); if (diag) { diag.style.display = "block"; diag.textContent = "AR START ERROR: " + (e.message || String(e)); }')
+          p.write_text(s)
           sw = Path('extracted/SK-Vision/sw.js')
-          sw.write_text(sw.read_text().replace('sk-vision-shell-v2', 'sk-vision-shell-v4'))
+          sw.write_text(sw.read_text().replace('sk-vision-shell-v2', 'sk-vision-shell-v5'))
           PY
           cp -r extracted/SK-Vision/. site/
 
