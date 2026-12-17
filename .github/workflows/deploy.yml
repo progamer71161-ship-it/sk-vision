@@ -23,54 +23,36 @@ jobs:
           unzip -q SK-Vision-Android-PWA.zip -d extracted
           python3 - <<'PY'
           from pathlib import Path
-          p = Path("extracted/SK-Vision/index.html")
+          p = Path('extracted/SK-Vision/index.html')
           s = p.read_text()
-          old = """    gl.setAnimationLoop((time, frame) => {
-      if (!frame || !arActive) return;
-      if (arHitSource) {
-        const hits = frame.getHitTestResults(arHitSource);
-        if (hits.length) { const pose = hits[0].getPose(localSpace); arReticle.visible = !!pose; arHitValid = !!pose; if (pose) arReticle.matrix.fromArray(pose.transform.matrix); }
-        else { arReticle.visible = false; arHitValid = false; }
-      }
-      animObjects(1/60, time / 1000);
-      gl.render(glScene, camera);
-    });"""
-          new = """    let arRenderErrorShown = false;
-    gl.setClearAlpha(0);
-    gl.setAnimationLoop((time, frame) => {
-      if (!frame || !arActive) return;
-      // Render the XR camera immediately; hit-test failures must not blank the camera feed.
-      try {
-        animObjects(1/60, time / 1000);
-        gl.render(glScene, camera);
-      } catch (e) {
-        if (!arRenderErrorShown) {
-          arRenderErrorShown = true;
-          toast('AR rendering error: ' + (e.message || 'WebGL error'));
-        }
-        return;
-      }
-      if (arHitSource) {
-        try {
-          const hits = frame.getHitTestResults(arHitSource);
-          if (hits.length) {
-            const pose = hits[0].getPose(localSpace);
-            arReticle.visible = !!pose;
-            arHitValid = !!pose;
-            if (pose) arReticle.matrix.fromArray(pose.transform.matrix);
-          } else {
-            arReticle.visible = false;
-            arHitValid = false;
-          }
-        } catch (e) {
-          arReticle.visible = false;
-          arHitValid = false;
-        }
-      }
-    });"""
-          if old not in s:
-              raise SystemExit("Expected AR render loop was not found; refusing to deploy.")
-          p.write_text(s.replace(old, new, 1))
+          start = s.index('    gl.setAnimationLoop((time, frame) => {')
+          end = s.index('\n    });', start) + len('\n    });')
+          replacement = '\n'.join([
+              '    let arRenderErrorShown = false;',
+              '    gl.setClearAlpha(0);',
+              '    gl.setAnimationLoop((time, frame) => {',
+              '      if (!frame || !arActive) return;',
+              '      // Render before hit testing so a hit-test error cannot blank the XR camera.',
+              '      try {',
+              '        animObjects(1/60, time / 1000);',
+              '        gl.render(glScene, camera);',
+              '      } catch (e) {',
+              '        if (!arRenderErrorShown) { arRenderErrorShown = true; toast("AR rendering error: " + (e.message || "WebGL error")); }',
+              '        return;',
+              '      }',
+              '      if (arHitSource) {',
+              '        try {',
+              '          const hits = frame.getHitTestResults(arHitSource);',
+              '          if (hits.length) {',
+              '            const pose = hits[0].getPose(localSpace);',
+              '            arReticle.visible = !!pose; arHitValid = !!pose;',
+              '            if (pose) arReticle.matrix.fromArray(pose.transform.matrix);',
+              '          } else { arReticle.visible = false; arHitValid = false; }',
+              '        } catch (e) { arReticle.visible = false; arHitValid = false; }',
+              '      }',
+              '    });'
+          ])
+          p.write_text(s[:start] + replacement + s[end:])
           PY
           cp -r extracted/SK-Vision/. site/
 
