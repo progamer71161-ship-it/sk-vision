@@ -53,6 +53,8 @@ jobs:
               '    });'
           ])
           p.write_text(s[:start] + replacement + s[end:])
+          sw = Path('extracted/SK-Vision/sw.js')
+          sw.write_text(sw.read_text().replace('sk-vision-shell-v2', 'sk-vision-shell-v3'))
           PY
           cp -r extracted/SK-Vision/. site/
 
