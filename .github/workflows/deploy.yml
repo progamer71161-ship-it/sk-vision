@@ -62,6 +62,9 @@ jobs:
           s = s.replace('</style>', 'html:has(body.ar-mode),body.ar-mode{background:transparent!important;background-color:transparent!important}body.ar-mode #hud{display:none!important}</style>', 1)
           # Keep the WebXR DOM overlay limited to the HUD, not the full page.
           s = s.replace('domOverlay:{root:document.body}', 'domOverlay:{root:$("#arOverlay")}')
+          # Force-hide the normal app HUD in AR even if an older CSS rule is cached.
+          s = s.replace("document.body.classList.add('ar-mode');", "document.body.classList.add('ar-mode'); const appHud = $('#hud'); if (appHud) appHud.style.setProperty('display','none','important');")
+          s = s.replace("document.body.classList.remove('ar-mode');", "document.body.classList.remove('ar-mode'); const appHud = $('#hud'); if (appHud) appHud.style.removeProperty('display');")
           # Move the dedicated overlay out of the normal HUD before entering immersive AR.
           s = s.replace('    const session = await navigator.xr.requestSession(', '    const arOverlayRoot = $("#arOverlay"); if (arOverlayRoot && arOverlayRoot.parentElement !== document.body) document.body.appendChild(arOverlayRoot);\n    const session = await navigator.xr.requestSession(')
           p.write_text(s)
