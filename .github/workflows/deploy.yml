@@ -75,7 +75,7 @@ jobs:
           s = s.replace('    document.body.classList.remove(\'ar-mode\'); gl.xr.enabled = false;', '    document.body.classList.remove(\'ar-mode\'); gl.xr.enabled = false;\n    const diag = $("#arDiag"); if (diag) { diag.style.display = "block"; diag.textContent = "AR START ERROR: " + (e.message || String(e)); }')
           p.write_text(s)
           sw = Path('extracted/SK-Vision/sw.js')
-          sw.write_text(sw.read_text().replace('sk-vision-shell-v2', 'sk-vision-shell-v6'))
+          sw.write_text(sw.read_text().replace('sk-vision-shell-v2', 'sk-vision-shell-v7'))
           PY
           cp -r extracted/SK-Vision/. site/
 
