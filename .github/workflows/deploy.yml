@@ -63,7 +63,7 @@ jobs:
           # Keep the WebXR DOM overlay limited to the HUD, not the full page.
           s = s.replace('domOverlay:{root:document.body}', 'domOverlay:{root:$("#arOverlay")}')
           # Move the dedicated overlay out of the normal HUD before entering immersive AR.
-          s = s.replace('    const session = await navigator.xr.requestSession(', '    const arOverlayRoot = $("#arOverlay"); if (arOverlayRoot && arOverlayRoot.parentElement !== document.body) document.body.appendChild(arOverlayRoot);\\n    const session = await navigator.xr.requestSession(')
+          s = s.replace('    const session = await navigator.xr.requestSession(', '    const arOverlayRoot = $("#arOverlay"); if (arOverlayRoot && arOverlayRoot.parentElement !== document.body) document.body.appendChild(arOverlayRoot);\n    const session = await navigator.xr.requestSession(')
           p.write_text(s)
           # Show live WebXR diagnostics over the AR view so failures are observable on-device.
           s = p.read_text()
