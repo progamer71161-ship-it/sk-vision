@@ -68,6 +68,14 @@ jobs:
           # Move the dedicated overlay out of the normal HUD before entering immersive AR.
           s = s.replace('    const session = await navigator.xr.requestSession(', '    const arOverlayRoot = $("#arOverlay"); if (arOverlayRoot && arOverlayRoot.parentElement !== document.body) document.body.appendChild(arOverlayRoot);\n    const session = await navigator.xr.requestSession(')
           p.write_text(s)
+          # Add a visible diagnostic marker and report the actual WebXR projection-layer type/size.
+          s = s.replace('const arReticle = new THREE.Group();', 'const arTestMarker = new THREE.Mesh(new THREE.BoxGeometry(0.14,0.14,0.14), new THREE.MeshBasicMaterial({color:0x00ff88})); arTestMarker.position.set(0,1.4,-1.0); arTestMarker.visible = false; glScene.add(arTestMarker);\\nconst arReticle = new THREE.Group();')
+          s = s.replace('arSession = session; arActive = true; arPendingPlace = false;', 'arSession = session; arActive = true; arPendingPlace = false; arTestMarker.visible = true;')
+          s = s.replace('arActive = false; arSession = null; arHitSource = null; arHitValid = false; arReticle.visible = false;', 'arActive = false; arSession = null; arHitSource = null; arHitValid = false; arReticle.visible = false; arTestMarker.visible = false;')
+          s = s.replace('const layerSize = xrLayer && Number.isFinite(xrLayer.framebufferWidth) && Number.isFinite(xrLayer.framebufferHeight) ? xrLayer.framebufferWidth + "x" + xrLayer.framebufferHeight : "dimensions unavailable";', 'const layerWidth = xrLayer && (xrLayer.framebufferWidth || xrLayer.textureWidth); const layerHeight = xrLayer && (xrLayer.framebufferHeight || xrLayer.textureHeight); const layerSize = layerWidth && layerHeight ? layerWidth + "x" + layerHeight : "unavailable"; const layerType = xrLayer ? (xrLayer.constructor && xrLayer.constructor.name || "XR layer") : "no layer";')
+          s = s.replace('"\\\\nXR base layer: " + layerSize + "\\\\nWebGL context lost: "', '"\\\\nXR layer type: " + layerType + "\\\\nXR layer size: " + layerSize + "\\\\nWebGL context lost: "')
+          s = s.replace('if (arFrameCount % 30 === 0) { const d = $("#arDiag"); if (d) d.textContent = d.textContent.replace(/\\\\nFrames: \\\\d+$/, "") + "\\\\nFrames: " + arFrameCount; }', 'if (arFrameCount % 30 === 0) { const d = $("#arDiag"); const pose = frame.getViewerPose(localSpace); if (d) d.textContent = d.textContent.replace(/\\\\nFrames: \\\\d+$/, "") + "\\\\nFrames: " + arFrameCount + "\\\\nViewer pose: " + (pose ? "yes (" + pose.views.length + " view)" : "no"); }')
+          p.write_text(s)
           # Show live WebXR diagnostics over the AR view so failures are observable on-device.
           s = p.read_text()
           s = s.replace('<button id="arExit" data-act="arExit">Exit AR</button>', '<div id="arOverlay" style="position:fixed;inset:0;z-index:10000;pointer-events:none;background:transparent"><button id="arExit" data-act="arExit" style="pointer-events:auto">Exit AR</button><div id="arDiag" style="display:none;position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top) + 62px);padding:9px 12px;border-radius:12px;background:rgba(0,0,0,.78);color:#fff;font:12px/1.4 monospace;white-space:pre-wrap;pointer-events:none">AR diagnostics: waiting</div></div>')
@@ -78,7 +86,7 @@ jobs:
           s = s.replace('    document.body.classList.remove(\'ar-mode\'); gl.xr.enabled = false;', '    document.body.classList.remove(\'ar-mode\'); gl.xr.enabled = false;\n    const diag = $("#arDiag"); if (diag) { diag.style.display = "block"; diag.textContent = "AR START ERROR: " + (e.message || String(e)); }')
           p.write_text(s)
           sw = Path('extracted/SK-Vision/sw.js')
-          sw.write_text(sw.read_text().replace('sk-vision-shell-v2', 'sk-vision-shell-v7'))
+          sw.write_text(sw.read_text().replace('sk-vision-shell-v2', 'sk-vision-shell-v8'))
           PY
           cp -r extracted/SK-Vision/. site/
 
