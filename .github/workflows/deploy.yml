@@ -59,6 +59,8 @@ jobs:
           # otherwise its black page background hides the camera passthrough.
           s = p.read_text()
           s = s.replace('</style>', 'html:has(body.ar-mode),body.ar-mode{background:transparent!important;background-color:transparent!important}</style>', 1)
+          # Keep the WebXR DOM overlay limited to the HUD, not the full page.
+          s = s.replace('domOverlay:{root:document.body}', 'domOverlay:{root:$("#hud")}')
           p.write_text(s)
           # Show live WebXR diagnostics over the AR view so failures are observable on-device.
           s = p.read_text()
