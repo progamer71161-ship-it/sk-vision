@@ -85,8 +85,16 @@ jobs:
           s = s.replace('        gl.render(glScene, camera);', '        gl.render(glScene, camera);\n        arFrameCount++;\n        if (arFrameCount % 30 === 0) { const d = $("#arDiag"); if (d) d.textContent = d.textContent.replace(/\\nFrames: \\d+$/, "") + "\\nFrames: " + arFrameCount; }')
           s = s.replace('    document.body.classList.remove(\'ar-mode\'); gl.xr.enabled = false;', '    document.body.classList.remove(\'ar-mode\'); gl.xr.enabled = false;\n    const diag = $("#arDiag"); if (diag) { diag.style.display = "block"; diag.textContent = "AR START ERROR: " + (e.message || String(e)); }')
           p.write_text(s)
+          # Report startup stages immediately and do not block rendering on hit testing.
+          s = p.read_text()
+          s = s.replace('    gl.xr.enabled = true; gl.xr.setReferenceSpaceType', '    if (diag) diag.textContent = "Starting XR renderer...";\n    gl.xr.enabled = true; gl.xr.setReferenceSpaceType')
+          s = s.replace('    const viewerSpace = await session.requestReferenceSpace(\'viewer\');\n    arHitSource = await session.requestHitTestSource({space:viewerSpace});', '    if (diag) diag.textContent = "XR renderer ready; preparing tracking...";\n    const viewerSpace = await session.requestReferenceSpace(\'viewer\');')
+          s = s.replace('    const localSpace = await session.requestReferenceSpace(\'local-floor\');', '    const localSpace = gl.xr.getReferenceSpace();\n    if (!localSpace) throw new Error("XR reference space unavailable");')
+          s = s.replace('    toast(\'Move phone slowly to scan a floor or table.', '    session.requestHitTestSource({space:viewerSpace}).then(source => { if (arActive && arSession === session) arHitSource = source; else source.cancel(); }).catch(e => { if (diag) diag.textContent += "\\nHit test unavailable: " + e.message; });\n    toast(\'Move phone slowly to scan a floor or table.')
+          s = s.replace('    arSession = session; arActive = true; arPendingPlace = false;', '    arSession = session; arActive = true; arPendingPlace = false;')
+          p.write_text(s)
           sw = Path('extracted/SK-Vision/sw.js')
-          sw.write_text(sw.read_text().replace('sk-vision-shell-v2', 'sk-vision-shell-v8'))
+          sw.write_text(sw.read_text().replace('sk-vision-shell-v2', 'sk-vision-shell-v9'))
           PY
           cp -r extracted/SK-Vision/. site/
 
