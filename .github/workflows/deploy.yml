@@ -97,6 +97,8 @@ jobs:
           sw.write_text(sw.read_text().replace('sk-vision-shell-v2', 'sk-vision-shell-v9'))
           PY
           cp -r extracted/SK-Vision/. site/
+          cp native/index.html site/index.html
+          rm -f site/sw.js
 
       - name: Save extracted source for AR debugging
         uses: actions/upload-artifact@v4
